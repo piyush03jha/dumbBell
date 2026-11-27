@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {volume,muscleSets,achieved,progression,routine,weekStart,validSet,plans,exercises} from '../src/domain.ts';
+const entry={id:'a',date:'2026-11-27',exerciseId:'db-press',weight:17.5,reps:10,loggedAt:'2026-11-27T12:00:00Z'};
+const goal={id:'g',exerciseId:'db-press',weight:17.5,reps:10,createdAt:'2026-11-27T06:00:00Z',deadline:'2026-11-28'};
+test('bilateral dumbbell volume',()=>assert.equal(volume([entry]),350));
+test('direct muscle sets only',()=>{assert.equal(muscleSets([entry]).Chest,1);assert.equal(muscleSets([entry]).Triceps,0)});
+test('goal requires qualifying weight, reps, exercise and date',()=>{assert.equal(achieved(goal,[entry]),true);assert.equal(achieved({...goal,weight:20},[entry]),false);assert.equal(achieved({...goal,reps:11},[entry]),false);assert.equal(achieved({...goal,exerciseId:'row'},[entry]),false);assert.equal(achieved({...goal,deadline:'2026-11-26'},[entry]),false)});
+test('older logged sets cannot complete a newly created goal',()=>assert.equal(achieved({...goal,createdAt:'2026-11-27T13:00:00Z'},[entry]),false));
+test('large increase flagged',()=>assert.match(progression(17.5,20),/Large increase/));
+test('all templates have valid exercise ids and seven days',()=>{for(const p of plans){assert.equal(p.days.length,7);for(const d of p.days)for(const id of d.exerciseIds)assert.ok(exercises.some(e=>e.id===id))}assert.equal(routine('Rest').exerciseIds.length,0)});
+test('week starts Monday',()=>assert.equal(weekStart(new Date(2026,10,27)),'2026-11-23'));
+test('set input validation',()=>{assert.equal(validSet('17.5','8','2026-11-27','2026-11-27'),true);assert.equal(validSet('','8','2026-11-27','2026-11-27'),false);assert.equal(validSet('10','2.5','2026-11-27','2026-11-27'),false);assert.equal(validSet('10','8','2026-11-28','2026-11-27'),false)});
