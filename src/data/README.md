@@ -1,0 +1,2 @@
+# Exercise data
+Vendored from https://github.com/yuhonas/free-exercise-db at commit f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5 (876 unique exercise IDs). Upstream license: Unlicense (see UNLICENSE.txt). Instructions and relative demonstration image paths are unchanged. Images are loaded on demand from the pinned upstream revision; they are not bundled. Review image provenance before commercial use. Legacy IDs are retained through legacy-aliases.json; equipment and motion variants are approximate matches where noted in the project README.

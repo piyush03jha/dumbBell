@@ -1,0 +1,23 @@
+{
+  "db-press": "Dumbbell_Bench_Press",
+  "incline": "Incline_Dumbbell_Press",
+  "bench": "Barbell_Bench_Press_-_Medium_Grip",
+  "fly": "Cable_Crossover",
+  "ohp": "Dumbbell_Shoulder_Press",
+  "lat": "Wide-Grip_Lat_Pulldown",
+  "row": "Seated_Cable_Rows",
+  "bb-row": "Bent_Over_Barbell_Row",
+  "squat": "Barbell_Squat",
+  "rdl": "Romanian_Deadlift",
+  "leg-press": "Leg_Press",
+  "leg-curl": "Lying_Leg_Curls",
+  "leg-extension": "Leg_Extensions",
+  "raise": "Side_Lateral_Raise",
+  "rear-fly": "Reverse_Flyes",
+  "curl": "Dumbbell_Bicep_Curl",
+  "hammer": "Hammer_Curls",
+  "pushdown": "Triceps_Pushdown",
+  "extension": "Standing_Dumbbell_Triceps_Extension",
+  "calf": "Standing_Calf_Raises",
+  "crunch": "Cable_Crunch"
+}

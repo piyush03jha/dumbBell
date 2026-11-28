@@ -1,50 +1,53 @@
-export const muscles = ['Chest','Back','Shoulders','Biceps','Triceps','Forearms','Quads','Hamstrings','Glutes','Calves','Core'] as const;
-export type Muscle = typeof muscles[number];
-export type Exercise = {id:string;name:string;primary:Muscle[];secondary:Muscle[];equipment:string;multiplier:number;instructions:string};
-export type Entry = {id:string;date:string;exerciseId:string;weight:number;reps:number;loggedAt:string};
-export type Goal = {id:string;exerciseId:string;weight:number;reps:number;createdAt:string;deadline:string};
-export type Day = {name:string;exerciseIds:string[]};
-export type Plan = {name:string;days:Day[]};
-const exercise = (id:string,name:string,primary:Muscle[],secondary:Muscle[],equipment:string,multiplier:number,instructions:string):Exercise => ({id,name,primary,secondary,equipment,multiplier,instructions});
-const db='Dumbbells (per hand)', bb='Barbell (total)', cable='Cable', machine='Machine (external load)';
-export const exercises:Exercise[] = [
-exercise('db-press','Flat Dumbbell Press',['Chest'],['Triceps','Shoulders'],db,2,'Keep feet planted and shoulder blades stable. Lower under control and press smoothly.'),
-exercise('incline','Incline Dumbbell Press',['Chest'],['Triceps','Shoulders'],db,2,'Use a modest incline. Keep wrists stacked and control the descent.'),
-exercise('bench','Barbell Bench Press',['Chest'],['Triceps','Shoulders'],bb,1,'Use a spotter or safety arms. Keep feet planted and lower under control.'),
-exercise('fly','Cable Fly',['Chest'],['Shoulders'],cable,1,'Use a comfortable range with a slight elbow bend. Log combined external load.'),
-exercise('ohp','Dumbbell Shoulder Press',['Shoulders'],['Triceps'],db,2,'Brace the trunk, avoid excessive back arch and press smoothly.'),
-exercise('lat','Lat Pulldown',['Back'],['Biceps','Forearms'],cable,1,'Pull elbows down without swinging and control the return.'),
-exercise('row','Seated Cable Row',['Back'],['Biceps','Forearms'],cable,1,'Keep torso stable and pull elbows back.'),
-exercise('bb-row','Barbell Row',['Back'],['Biceps','Core'],bb,1,'Hinge at the hips, brace and pull the bar toward the torso.'),
-exercise('squat','Barbell Squat',['Quads','Glutes'],['Core'],bb,1,'Brace and descend within a comfortable range. Use safety arms.'),
-exercise('rdl','Romanian Deadlift',['Hamstrings','Glutes'],['Back','Core'],bb,1,'Hinge at the hips with a neutral spine and keep the bar close.'),
-exercise('leg-press','Leg Press',['Quads','Glutes'],['Hamstrings'],machine,1,'Keep your hips supported and avoid locking knees forcefully.'),
-exercise('leg-curl','Leg Curl',['Hamstrings'],[],machine,1,'Adjust the machine to fit and control the movement.'),
-exercise('leg-extension','Leg Extension',['Quads'],[],machine,1,'Use a comfortable range and avoid jerking the load.'),
-exercise('raise','Dumbbell Lateral Raise',['Shoulders'],[],db,2,'Raise smoothly to a comfortable height without swinging.'),
-exercise('rear-fly','Dumbbell Rear Delt Fly',['Shoulders'],['Back'],db,2,'Hinge and move arms outward with control.'),
-exercise('curl','Dumbbell Curl',['Biceps'],['Forearms'],db,2,'Keep elbows stable and lower slowly.'),
-exercise('hammer','Hammer Curl',['Biceps','Forearms'],[],db,2,'Keep palms facing inward and avoid swinging.'),
-exercise('pushdown','Triceps Pushdown',['Triceps'],[],cable,1,'Keep elbows by your sides and extend smoothly.'),
-exercise('extension','Overhead Dumbbell Triceps Extension',['Triceps'],[], 'Single dumbbell (total)',1,'Keep the movement controlled and within a comfortable range.'),
-exercise('calf','Standing Calf Raise',['Calves'],[],machine,1,'Raise heels and lower under control.'),
-exercise('crunch','Cable Crunch',['Core'],[],cable,1,'Flex the trunk with control rather than pulling with the arms.')
-];
-const routines:Record<string,string[]>={Push:['db-press','incline','ohp','raise','pushdown'],Pull:['lat','row','rear-fly','curl','hammer'],Legs:['squat','rdl','leg-curl','calf','crunch'],Upper:['db-press','lat','row','raise','curl','pushdown'],Lower:['leg-press','rdl','leg-extension','calf'],'Full Body':['squat','db-press','row','rdl','crunch'],Chest:['db-press','incline','fly'],Back:['lat','row','bb-row'],Shoulders:['ohp','raise','rear-fly'],Arms:['curl','hammer','pushdown','extension'],'Chest / Back':['db-press','incline','lat','row'],'Shoulders / Arms':['ohp','raise','curl','pushdown']};
-export function routine(name:string):Day{return {name,exerciseIds:[...(routines[name]??[])]}}
-export const dayTypes= ['Rest',...Object.keys(routines)];
+import rawData from './data/exercises.json' with {type:'json'};
+import aliases from './data/legacy-aliases.json' with {type:'json'};
+export const muscles=['Chest','Lats','Middle back','Lower back','Traps','Shoulders','Biceps','Triceps','Forearms','Quads','Hamstrings','Glutes','Calves','Core','Adductors','Abductors','Neck'] as const;
+export type Muscle=typeof muscles[number];
+export type Mode='reps'|'time'|'distance';
+export type Basis='total'|'pair'|'single';
+export type Entry={id:string;date:string;exerciseId:string;weight:number;reps:number;loggedAt:string;mode?:Mode;seconds?:number;distanceKm?:number;basis?:Basis;rir?:number;warmup?:boolean;sessionId?:string};
+export type Goal={id:string;exerciseId:string;weight:number;reps:number;createdAt:string;deadline:string;basis?:Basis;sets?:number;mode?:Mode;seconds?:number;distanceKm?:number};
+export type Prescription={sets:number;min:number;max:number;rest:number;mode?:Mode;seconds?:number;distanceKm?:number};
+export type Day={name:string;exerciseIds:string[];targets?:Record<string,Prescription>};
+export type Plan={name:string;days:Day[]};
+export type Exercise={id:string;sourceId:string;name:string;sourceName:string;primary:Muscle[];secondary:Muscle[];equipment:string;level:string;mechanic:string;force:string;category:string;instructions:string[];images:string[];mode:Mode;basis:Basis};
+const muscleMap:Record<string,Muscle>={chest:'Chest',lats:'Lats','middle back':'Middle back','lower back':'Lower back',traps:'Traps',shoulders:'Shoulders',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',quadriceps:'Quads',hamstrings:'Hamstrings',glutes:'Glutes',calves:'Calves',abdominals:'Core',adductors:'Adductors',abductors:'Abductors',neck:'Neck'};
+const reverse=Object.fromEntries(Object.entries(aliases).map(([id,src])=>[src,id]));
+const legacyNames:Record<string,string>={'db-press':'Flat Dumbbell Press',incline:'Incline Dumbbell Press',bench:'Barbell Bench Press',fly:'Cable Fly',ohp:'Dumbbell Shoulder Press',lat:'Lat Pulldown',row:'Seated Cable Row','bb-row':'Barbell Row',squat:'Barbell Squat',rdl:'Romanian Deadlift','leg-press':'Leg Press','leg-curl':'Leg Curl','leg-extension':'Leg Extension',raise:'Dumbbell Lateral Raise','rear-fly':'Dumbbell Rear Delt Fly',curl:'Dumbbell Curl',hammer:'Hammer Curl',pushdown:'Triceps Pushdown',extension:'Overhead Dumbbell Triceps Extension',calf:'Standing Calf Raise',crunch:'Cable Crunch'};
+const legacyPair=new Set(['db-press','incline','ohp','raise','rear-fly','curl','hammer']);
+const imageBase='https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/';
+export const exercises:Exercise[]=rawData.map(x=>{const id=reverse[x.id]??x.id;return {id,sourceId:x.id,name:legacyNames[id]??x.name,sourceName:x.name,primary:x.primaryMuscles.map(m=>muscleMap[m]).filter(Boolean),secondary:x.secondaryMuscles.map(m=>muscleMap[m]).filter(Boolean),equipment:x.equipment??'unspecified',level:x.level??'unspecified',mechanic:x.mechanic??'unspecified',force:x.force??'unspecified',category:x.category,images:x.images.map(p=>imageBase+p.split('/').map(encodeURIComponent).join('/')),instructions:x.instructions,mode:x.category==='cardio'?'distance':x.category==='stretching'?'time':'reps',basis:legacyPair.has(id)?'pair':'total'}});
+const lookup=new Map(exercises.map(e=>[e.id,e]));
+export const getExercise=(id:string)=>lookup.get(id);
+export const nameOf=(id:string)=>getExercise(id)?.name??id;
+export const basisOf=(e:Entry|Goal):Basis=>e.basis??(legacyPair.has(e.exerciseId)?'pair':'total');
+export const modeOf=(e:Entry|Goal):Mode=>e.mode??'reps';
+export const basisLabel=(b:Basis)=>b==='pair'?'Per hand (two dumbbells)':b==='single'?'Single implement':'Total external load';
+export const entryLabel=(e:Entry|Goal)=>modeOf(e)==='time'?(e.seconds??0)+' sec':modeOf(e)==='distance'?(e.distanceKm??0)+' km · '+(e.seconds??0)+' sec':e.weight+' kg × '+e.reps+' ('+basisLabel(basisOf(e))+')';
+export const routines:Record<string,string[]>={Push:['db-press','incline','ohp','raise','pushdown'],Pull:['lat','row','rear-fly','curl','hammer'],Legs:['squat','rdl','leg-curl','calf','crunch'],Upper:['db-press','lat','row','raise','curl','pushdown'],Lower:['leg-press','rdl','leg-extension','calf'],'Full Body':['squat','db-press','row','rdl','crunch'],Chest:['db-press','incline','fly'],Back:['lat','row','bb-row'],Shoulders:['ohp','raise','rear-fly'],Arms:['curl','hammer','pushdown','extension'],'Chest / Back':['db-press','incline','lat','row'],'Shoulders / Arms':['ohp','raise','curl','pushdown'],'Strength A':['squat','bench','bb-row'],'Strength B':['squat','ohp','rdl'],'Upper Power':['bench','bb-row','ohp'],'Lower Power':['squat','rdl','calf']};
+export function prescription(day:Day,id:string):Prescription{return day.targets?.[id]??{sets:3,min:8,max:12,rest:90,mode:getExercise(id)?.mode??'reps',seconds:60,distanceKm:1}}
+export function routine(name:string):Day{return {name,exerciseIds:[...(routines[name]??[])],targets:Object.fromEntries((routines[name]??[]).map(id=>[id,{sets:name.startsWith('Strength')?5:3,min:name.startsWith('Strength')||name.endsWith('Power')?5:8,max:name.startsWith('Strength')||name.endsWith('Power')?5:12,rest:name.startsWith('Strength')||name.endsWith('Power')?180:90}]))}}
+export const dayTypes=['Rest','Custom',...Object.keys(routines)];
 export const plans:Plan[]=[
 ['Push Pull Legs (6 days)','Push','Pull','Legs','Push','Pull','Legs','Rest'],
 ['Push Pull Legs (3 days)','Push','Rest','Pull','Rest','Legs','Rest','Rest'],
 ['Upper Lower','Upper','Lower','Rest','Upper','Lower','Rest','Rest'],
 ['Full Body','Full Body','Rest','Full Body','Rest','Full Body','Rest','Rest'],
 ['Bro Split','Chest','Back','Shoulders','Legs','Arms','Rest','Rest'],
-['Arnold Split','Chest / Back','Shoulders / Arms','Legs','Chest / Back','Shoulders / Arms','Legs','Rest']
-].map(([name,...days])=>({name,days:days.map(routine)}));
+['Arnold Split','Chest / Back','Shoulders / Arms','Legs','Chest / Back','Shoulders / Arms','Legs','Rest'],
+['5×5 inspired','Strength A','Rest','Strength B','Rest','Strength A','Rest','Rest'],
+['PHUL inspired','Upper Power','Lower Power','Rest','Upper','Lower','Rest','Rest']].map(([name,...days])=>({name,days:days.map(routine)}));
 export function dateKey(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-export function weekStart(d=new Date()){const copy=new Date(d);copy.setDate(copy.getDate()-(copy.getDay()+6)%7);return dateKey(copy)}
-export function volume(entries:Entry[]){return entries.reduce((sum,e)=>sum+e.weight*e.reps*(exercises.find(x=>x.id===e.exerciseId)?.multiplier??1),0)}
-export function muscleSets(entries:Entry[]){const counts=Object.fromEntries(muscles.map(m=>[m,0])) as Record<Muscle,number>;for(const e of entries)for(const m of exercises.find(x=>x.id===e.exerciseId)?.primary??[])counts[m]++;return counts}
-export function achieved(goal:Goal,entries:Entry[]){return entries.some(e=>e.exerciseId===goal.exerciseId&&e.loggedAt>=goal.createdAt&&e.date>=dateKey(new Date(goal.createdAt))&&e.date<=goal.deadline&&e.weight>=goal.weight&&e.reps>=goal.reps)}
+export function weekStart(d=new Date()){const c=new Date(d);c.setDate(c.getDate()-(c.getDay()+6)%7);return dateKey(c)}
+export function nextDate(n:number,d=new Date()){const c=new Date(d);c.setDate(c.getDate()+n);return dateKey(c)}
+export function volume(entries:Entry[]){return entries.filter(e=>modeOf(e)==='reps'&&!e.warmup).reduce((s,e)=>s+e.weight*e.reps*(basisOf(e)==='pair'?2:1),0)}
+export function muscleSets(entries:Entry[],secondary=false){const counts=Object.fromEntries(muscles.map(m=>[m,0])) as Record<Muscle,number>;for(const e of entries)if(!e.warmup&&modeOf(e)==='reps')for(const m of (secondary?getExercise(e.exerciseId)?.secondary:getExercise(e.exerciseId)?.primary)??[])counts[m]++;return counts}
+export function goalProgress(g:Goal,entries:Entry[]){const valid=entries.filter(e=>!e.warmup&&e.exerciseId===g.exerciseId&&modeOf(e)===modeOf(g)&&e.loggedAt>=g.createdAt&&e.date>=dateKey(new Date(g.createdAt))&&e.date<=g.deadline&&(modeOf(g)!=='reps'||basisOf(e)===basisOf(g)));const matching=valid.filter(e=>modeOf(g)==='time'?(e.seconds??0)>=(g.seconds??0):modeOf(g)==='distance'?(e.distanceKm??0)>=(g.distanceKm??0):e.weight>=g.weight&&e.reps>=g.reps);const counts=new Map<string,number>();for(const e of matching){const k=e.sessionId??e.date;counts.set(k,(counts.get(k)??0)+1)}return Math.max(0,...counts.values())}
+export function achieved(g:Goal,entries:Entry[]){return goalProgress(g,entries)>=(g.sets??1)}
 export function progression(weight:number,target:number){if(weight<=0)return 'Log a baseline first.';if(target<=weight)return 'Build repetitions or improve technique at your current load.';if((target-weight)/weight>0.1)return 'Large increase. Build repetitions first; revise the deadline if needed.';return 'Consider increasing only after reaching your rep range with good form and adequate recovery.'}
 export function validSet(weight:string,reps:string,date:string,today=dateKey()){return weight.trim()!==''&&Number.isFinite(+weight)&&+weight>=0&&Number.isInteger(+reps)&&+reps>0&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&date<=today}
+export function validCardio(mode:Mode,seconds:number,distance:number){return mode==='time'?Number.isFinite(seconds)&&seconds>0:mode==='distance'&&Number.isFinite(distance)&&distance>0&&Number.isFinite(seconds)&&seconds>=0}
+export function historyFor(entries:Entry[],id:string,mode?:Mode,basis?:Basis){return entries.filter(e=>e.exerciseId===id&&!e.warmup&&(!mode||modeOf(e)===mode)&&(!basis||basisOf(e)===basis)).sort((a,b)=>b.date.localeCompare(a.date)||b.loggedAt.localeCompare(a.loggedAt))}
+export function personalBest(entries:Entry[],mode:Mode){return entries.reduce<Entry|undefined>((best,e)=>{const score=(v:Entry)=>mode==='time'?(v.seconds??0):mode==='distance'?(v.distanceKm??0):v.weight;return !best||score(e)>score(best)||(mode==='reps'&&score(e)===score(best)&&e.reps>best.reps)?e:best},undefined)}
+export function suggestNext(entries:Entry[],id:string,basis:Basis,p:Prescription,increment:number){const h=historyFor(entries,id,'reps',basis);if(!h.length)return {ready:false,weight:null,reps:p.min,reason:'Log a baseline working session first.'};const recent=h.filter(e=>e.date===h[0].date&&(h[0].sessionId?e.sessionId===h[0].sessionId:!e.sessionId));const load=recent[0].weight;const work=recent.filter(e=>e.weight===load);const ready=work.length>=p.sets&&work.every(e=>e.reps>=p.max&&(e.rir??-1)>=1);if(!ready)return {ready:false,weight:load,reps:Math.min(p.max,Math.max(p.min,Math.min(...work.map(e=>e.reps))+1)),reason:'Build repetitions at the same load. Record at least 1 rep in reserve on all prescribed sets before increasing.'};if(!Number.isFinite(increment)||increment<=0||load<=0||increment/load>0.1)return {ready:false,weight:load,reps:p.max,reason:'The available weight jump is large or the increment is invalid. Maintain the load or use a smaller increment.'};return {ready:true,weight:Math.round((load+increment)*1000)/1000,reps:p.min,reason:'All prescribed sets met the top rep range with reserve. Consider the next increment if recovered and technique is stable.'}}
+export function alternatives(id:string,available:string[]=[]){const base=getExercise(id);if(!base)return [];return exercises.filter(e=>e.id!==id&&e.category===base.category&&e.mode===base.mode&&e.primary.some(m=>base.primary.includes(m))&&(!available.length||available.includes(e.equipment))).map(e=>({exercise:e,score:4*e.primary.filter(m=>base.primary.includes(m)).length+2*Number(e.mechanic===base.mechanic)+2*Number(e.force===base.force)+Number(e.equipment===base.equipment)})).sort((a,b)=>b.score-a.score||a.exercise.name.localeCompare(b.exercise.name)).slice(0,8).map(x=>x.exercise)}
+export function dailyTotals(entries:Entry[]){return [...new Set(entries.map(e=>e.date))].sort().map(date=>{const rows=entries.filter(e=>e.date===date&&!e.warmup);return {date,sets:rows.filter(e=>modeOf(e)==='reps').length,volume:volume(rows),seconds:rows.reduce((n,e)=>n+(e.seconds??0),0),distance:rows.reduce((n,e)=>n+(e.distanceKm??0),0)}})}
