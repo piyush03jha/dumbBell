@@ -1,0 +1,12 @@
+import {mongoStore} from './store.mjs';
+import {createApp} from './app.mjs';
+import {fileURLToPath} from 'node:url';
+const uri=process.env.MONGODB_URI;
+if(!uri)throw new Error('MONGODB_URI is required.');
+const production=process.env.NODE_ENV==='production';
+const origin=process.env.APP_ORIGIN;
+if(production&&(!origin||!origin.startsWith('https://')))throw new Error('Production APP_ORIGIN must be the exact HTTPS website origin.');
+const store=await mongoStore(uri,process.env.MONGODB_DB||'dumbbell');
+const app=createApp(store,{origin:origin||'http://localhost:5173',secure:production,trustProxy:process.env.TRUST_PROXY==='1',dist:production?fileURLToPath(new URL('../dist',import.meta.url)):null});
+const server=app.listen(Number(process.env.PORT||3001),'0.0.0.0',()=>console.log('dumbBell server listening'));
+for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>server.close(async()=>{await store.close();process.exit(0)}));

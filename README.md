@@ -1,39 +1,57 @@
-# dumbBell v0.3
+# dumbBell v0.4
 
-Mobile-first, local-first gym tracker with a complete exercise library, interactive muscle maps, editable training plans, workout sessions, history and goal tracking.
+Mobile-first gym tracker with personal accounts, MongoDB-backed training records, and an exercise catalog of 876 exercises.
 
-## Run
+## Local development
 
-Node.js 22.13+.
+Requirements: Node.js 22.13+ and MongoDB (local or Atlas).
 
 ```sh
 npm install
+cp .env.example .env
+# edit MONGODB_URI in .env if using Atlas
+npm run dev:api
+```
+
+In a second terminal:
+
+```sh
 npm run dev
+```
+
+Open http://localhost:5173. Vite proxies /api to localhost:3001. Sign up with your email and a password (at least 10 characters). Each account has private training records.
+
+## Production (single service)
+
+Use a Node hosting service, e.g. Railway, and a MongoDB database. Configure:
+- MONGODB_URI: database connection string (secret, never VITE_).
+- MONGODB_DB: dumbbell (optional).
+- NODE_ENV: production.
+- APP_ORIGIN: exact public HTTPS origin, no trailing slash (e.g. https://dumbbell.example.com).
+- TRUST_PROXY: 1 only behind one trusted reverse proxy.
+- PORT: provided by the host.
+
+Build: `npm install && npm run build`. Start: `npm start`. Express serves the built frontend and /api on the same origin. Health check: /api/health. No CORS configuration or cross-site cookie is required. Use HTTPS in production.
+
+## Features
+- Responsive desktop sidebar, mobile fixed bottom navigation, account menu and safe-area spacing.
+- Dashboard, weekly plan, workout logger, exercise library, goals, progress and history.
+- Week activity bar chart (sets, volume, minutes, distance), 12-week clickable consistency heatmap, goals donut, planned week, per-exercise line charts, muscle distribution and 17-region interactive SVG.
+- 876 locally bundled exercise records; 1,746 image references load on demand from pinned upstream. Eight editable training templates, rest timer, RIR, warm-up tracking, conservative double progression, and equipment-aware alternatives.
+- Signup, login, logout; salted scrypt password hashing, random hashed session tokens with seven-day expiry, HttpOnly SameSite=Lax cookies (Secure in production), origin validation, per-IP auth throttling, database user isolation and revision-checked saves.
+- Account state autosaves; visible errors, retry and reload on conflicts. Unsaved changes are held in memory; export if sync fails. This is not offline synchronization.
+- Legacy local data stays untouched. On a new empty account, Settings > Import older browser data explicitly copies old entries, goals and plan. Confirm the data belongs to you. Existing account data cannot be overwritten by the legacy import. Export is available.
+
+## Tests
+```sh
 npm test
 npm run build
 ```
+Set TEST_MONGODB_URI to run the real Mongo integration test (uses a temporary isolated test database, dropped afterwards). GitHub Actions runs both memory and Mongo API tests. Browser end-to-end testing is separate.
 
-## Features
-- 876 exercises from a pinned copy of [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), with instructions, 1,746 image references, category, level, equipment, force and mechanics filters.
-- Clickable front/back SVG map of the 17 upstream muscle groups: exercise primary/secondary targets, planned day coverage, daily and weekly working sets.
-- Eight training templates: PPL 3/6, upper/lower, full body, bro split, Arnold, 5×5-inspired and PHUL-inspired. Edit day, exercises, order, sets, rep range, duration/distance targets and rest.
-- Active workout sessions, previous values, warm-up sets, optional reps in reserve (RIR), rest timer, time/distance tracking, explicit weight conventions.
-- Manual and suggested strength goals, multiple qualifying sets, timed/distance goals, progress and deadline revisions.
-- Per-exercise personal bests, strength/duration/distance chart, filtered history, weekly totals and volume trends.
-- Equipment-aware exercise alternatives, JSON backup export.
+## Notes and limitations
+The app uses a bounded account document for training state (20,000 entries, 1,000 goals, 5,000 finished sessions, 8 MB request maximum); a larger multi-user deployment should normalize records and implement pagination and incremental synchronization. Auth throttling is process-local; use shared rate limits for multiple replicas. Email verification, password reset, MFA, account deletion and full PWA/offline support are not implemented yet. Deploy behind HTTPS and configure backups before production. The API never accepts an owner ID from the client.
 
-## Data and compatibility
+Historical exercise IDs and weight conventions are preserved. Some legacy exercise IDs map to approximate upstream variants. The muscle map is schematic, not a medical assessment. Photos require internet; confirm image rights before commercial distribution. See [dataset provenance](src/data/README.md).
 
-Data is stored in the existing `dumbbell:v2:` browser storage namespace, preserving the previous entries, goals and plan. All 21 legacy exercise IDs are retained, using mapped upstream variants without duplicating catalog records. Some mappings (e.g. general leg curl to lying leg curl, generic rear-delt fly to reverse flyes, generic bench to medium grip) are approximate; the original exercise labels remain. Historical muscle-set totals may change because the new dataset uses more granular muscle labels. Old records without sessions are grouped by date; legacy dumbbell weights keep the previous per-hand convention.
-
-For new records, select total external load, per-hand paired dumbbells or single implement. New catalog exercises default to total unless an existing paired-dumbbell mapping defines otherwise. Warm-up sets are excluded from working-set, goal and load totals. Duration and distance are recorded separately, not treated as sets. For cardio/stretching the tracking mode is a default and can be changed. Goals and personal records compare the same exercise, tracking mode and (for reps) weight convention.
-
-The conservative double-progression rule uses the most recent working session, rep range, prescribed sets, recorded RIR and available weight increment. It does not predict recovery or guarantee goal dates. The 5×5 and PHUL presets are inspired templates, not official programs. The SVG is a schematic 17-group map rather than medically precise anatomy. The upstream data does not distinguish individual deltoid heads or chest regions. The rest timer is in-memory and resets when leaving the Workout page or reloading; session records persist.
-
-## Dataset licensing
-
-See [source details](src/data/README.md) and [upstream Unlicense](src/data/UNLICENSE.txt). The JSON is bundled locally; exercise photos load from the pinned upstream revision on demand and require internet. Verify image rights before commercial distribution.
-
-## Next steps
-
-Backend authentication, cloud synchronization, data import, full offline/PWA support, finer anatomical regions and browser end-to-end tests. No account or server is required for this release. Clearing browser storage removes local data; export first. This repository is public but does not contain personal training records.
+The 5×5 and PHUL plans are inspired templates, not official programs. Progression suggestions do not guarantee a goal date. Training volume is a bookkeeping metric, not directly comparable across machines. Timer resets when leaving the workout page.
