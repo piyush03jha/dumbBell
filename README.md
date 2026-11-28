@@ -1,4 +1,4 @@
-# dumbBell v0.5
+# dumbBell v0.6
 
 Mobile-first gym tracker with personal accounts, MongoDB-backed training records, and an exercise catalog of 876 exercises.
 
@@ -67,3 +67,11 @@ Original implementations inspired by [Hevy](https://www.hevyapp.com/features/), 
 - New data fields are optional on existing accounts. Standard sets remain the basis for double progression; drop/failure sets are excluded from progression readiness.
 
 Future work: custom exercises, public workout sharing, nutrition, multi-week periodization, full offline mode/PWA, account recovery, email verification and end-to-end browser tests. No medical advice or guaranteed strength targets.
+
+## v0.6 — Training intelligence and personal journals
+- **Offline PWA**: production builds generate a versioned service worker that precaches only the app shell and bundled exercise catalog. No API responses or personal photos are cached. Settings > enable offline storage on a private device; training snapshots and pending changes are stored in localStorage, and sync retries on reconnect. The server checks the expected account and revision. Conflicts require manual reload/export; no automatic merge. Sign out online clears that account's offline copy. Offline reopen needs a previously loaded shell and explicit trusted-device opt-in; it is not a new login. Do not enable on shared devices: local data is not encrypted and browser storage quotas/eviction apply. No background sync guarantee; keep app open when reconnecting. Photos, signup and login require internet. Install support varies by browser.
+- **Coach**: possible plateau and decline flags using 4–6 comparable days within 56 days; lighter-plan copy reduces sets by roughly 40%; missed workouts can be moved to an available rest day in the recurring active plan. Missed-day detection begins when the plan is changed, since historical schedules are not stored. Create 1–12 week training blocks; explicitly activate weeks, or copy a customized plan into a week. No automatic recovery score or guaranteed target progression.
+- **Nutrition**: manual food/portion entries, calories and macros by meal, optional user-defined targets, seven-day calorie chart; no food database or automatic diet prescriptions.
+- **Custom exercises**: up to 200 account-specific exercises, with muscle mappings, measurement mode and instructions. Available to workout, plan, history, goals and recommendations. Creation only to preserve history; editing/deletion not yet provided.
+- **Private photos**: optional dated front/side/back/other photos, compare two dates and delete; 30 photos per account, JPEG compressed client-side to <=280 KB, saved in a separate Mongo collection. Authenticated owner-scoped image routes, no public sharing or offline caching. Server verifies JPEG signature and size, not full image decoding. Training JSON export excludes photos. Use HTTPS and database access controls/backups; account data/photos are not end-to-end encrypted.
+- Existing records remain valid; all new training fields are optional. Browser/device testing remains necessary, including offline reopen and photo uploads. No new environment variables or dependencies.

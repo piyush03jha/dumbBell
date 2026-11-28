@@ -1,0 +1,12 @@
+import {readdir,readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const assets=(await readdir('dist/assets')).map(x=>'/assets/'+x);
+const urls=['/','/index.html','/manifest.webmanifest','/icon.svg',...assets];
+const hash=createHash('sha256');for(const p of urls.slice(1))hash.update(await readFile('dist'+p));
+const version=hash.digest('hex').slice(0,16);
+const sw=`const CACHE='dumbbell-shell-${version}',URLS=${JSON.stringify(urls)};
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(URLS))));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('dumbbell-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||u.pathname.startsWith('/api/'))return;if(r.mode==='navigate'){event.respondWith(caches.open(CACHE).then(c=>c.match('/index.html')).then(v=>v||fetch(r)));return}if(URLS.includes(u.pathname)){event.respondWith(caches.open(CACHE).then(c=>c.match(u.pathname)).then(v=>v||fetch(r)))}});`;
+await writeFile('dist/sw.js',sw);
+console.log('Generated offline shell',version,urls.length,'assets');
