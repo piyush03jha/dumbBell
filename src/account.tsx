@@ -3,8 +3,9 @@ import type {FormEvent,SetStateAction,Dispatch,ReactNode} from 'react';
 import {plans} from './domain';
 import type {Entry,Goal,Plan} from './domain';
 import type {Session,FinishedSession} from './Workout';
+import type {Measurement,SavedPlan} from './advanced';
 export type User={id:string;name:string;email:string};
-export type TrainingData={entries:Entry[];goals:Goal[];plan:Plan;session:Session|null;finished:FinishedSession[];available:string[];increment:number};
+export type TrainingData={entries:Entry[];goals:Goal[];plan:Plan;session:Session|null;finished:FinishedSession[];available:string[];increment:number;measurements?:Measurement[];savedPlans?:SavedPlan[];favorites?:string[]};
 export type Snapshot={revision:number;data:TrainingData|null};
 export const emptyData=():TrainingData=>({entries:[],goals:[],plan:structuredClone(plans[0]),session:null,finished:[],available:[],increment:2.5});
 export class ApiError extends Error{constructor(public status:number,message:string){super(message)}}

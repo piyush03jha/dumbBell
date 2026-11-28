@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {estimated1RM,recordTypes,plateLoad,warmupLoads,nextSuperset,csvCell,workoutCSV,measurementCSV,validMeasurement} from '../src/advanced.ts';
+import {suggestNext} from '../src/domain.ts';
+import type {Entry,Day} from '../src/domain.ts';
+const e:Entry={id:'1',date:'2026-11-27',exerciseId:'db-press',weight:20,reps:8,loggedAt:'2026-11-27T12:00:00Z',sessionId:'s',rir:2};
+test('estimated 1RM uses same convention and excludes warmups/high reps',()=>{assert.ok(Math.abs(estimated1RM(e)!-25.3333333)<.0001);assert.equal(estimated1RM({...e,reps:1}),20);assert.equal(estimated1RM({...e,reps:15}),null);assert.equal(estimated1RM({...e,warmup:true}),null)});
+test('personal record compares same exercise, mode and basis',()=>{assert.ok(recordTypes(e,[{...e,weight:17.5}]).includes('Heaviest load'));assert.deepEqual(recordTypes(e,[{...e}]),[]);assert.deepEqual(recordTypes({...e,warmup:true},[]),[]);assert.deepEqual(recordTypes(e,[{...e,basis:'total'}]),['First logged result'])});
+test('plate calculator exact load and bounded inventory',()=>{assert.deepEqual(plateLoad(70,20,{'25':1}),{plates:[{kg:25,count:1}],actual:70,remaining:0});assert.equal(plateLoad(100,20,{'25':1,'10':1})?.actual,90);assert.equal(plateLoad(10,20,{'5':2}),null)});
+test('plate calculator finds exact combination even where greedy fails',()=>{assert.equal(plateLoad(32,20,{'5':1,'3':2})?.actual,32);assert.equal(plateLoad(29,20,{'2.5':1,'1.25':1})?.actual,27.5)});
+test('warmup ramp excludes target, duplicates and invalid loads',()=>{assert.deepEqual(warmupLoads(50,2.5,20),[{weight:20,reps:8},{weight:30,reps:5},{weight:40,reps:3}]);assert.deepEqual(warmupLoads(20,2.5,20),[])});
+test('superset moves to unfinished partner and rests once round is complete',()=>{const day:Day={name:'Push',exerciseIds:['db-press','pushdown','raise'],groups:{'db-press':'A',pushdown:'A'}};assert.equal(nextSuperset(day,'db-press',[e],'s'),'pushdown');assert.equal(nextSuperset(day,'pushdown',[e,{...e,id:'2',exerciseId:'pushdown'}],'s'),null);assert.equal(nextSuperset(day,'db-press',[{...e,warmup:true}],'s'),null)});
+test('special set types do not qualify for regular progression',()=>{const p={sets:3,min:8,max:12,rest:90};const rows=[0,1,2].map(i=>({...e,id:String(i),reps:12,kind:'drop' as const}));assert.equal(suggestNext(rows,'db-press','pair',p,1).ready,false)});
+test('CSV escapes quotes and prevents spreadsheet formula injection',()=>{assert.equal(csvCell('=1+1'),'"\'=1+1"');assert.equal(csvCell('a"b'),'"a""b"');assert.match(workoutCSV([{...e,note:'=SUM(1,2)'}]),/'=SUM/);assert.match(measurementCSV([{id:'m',date:e.date,metric:'weight',value:75}]),/Body weight/)});
+test('measurement validation rejects non-positive and body fat above 100',()=>{assert.equal(validMeasurement('weight',75),true);assert.equal(validMeasurement('weight',0),false);assert.equal(validMeasurement('bodyFat',101),false)});

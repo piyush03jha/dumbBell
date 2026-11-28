@@ -1,4 +1,4 @@
-# dumbBell v0.4
+# dumbBell v0.5
 
 Mobile-first gym tracker with personal accounts, MongoDB-backed training records, and an exercise catalog of 876 exercises.
 
@@ -54,4 +54,16 @@ The app uses a bounded account document for training state (20,000 entries, 1,00
 
 Historical exercise IDs and weight conventions are preserved. Some legacy exercise IDs map to approximate upstream variants. The muscle map is schematic, not a medical assessment. Photos require internet; confirm image rights before commercial distribution. See [dataset provenance](src/data/README.md).
 
-The 5×5 and PHUL plans are inspired templates, not official programs. Progression suggestions do not guarantee a goal date. Training volume is a bookkeeping metric, not directly comparable across machines. Timer resets when leaving the workout page.
+The 5×5 and PHUL plans are inspired templates, not official programs. Progression suggestions do not guarantee a goal date. Training volume is a bookkeeping metric, not directly comparable across machines. Ad-hoc timers reset when leaving the workout page; active session timers persist.
+
+## v0.5 — Competitive feature upgrade
+Original implementations inspired by [Hevy](https://www.hevyapp.com/features/), [Strong](https://www.strong.app/), [Liftosaur](https://github.com/astashov/liftosaur) and [wger](https://github.com/wger-project/wger). No third-party app code copied.
+- Working, warm-up, drop and failure set labels; per-set, routine and session notes; editing logged entries; live personal record messages.
+- Superset groups in the plan editor and automatic switching to an unfinished partner during active sessions. Rest countdown persists in account state while a session is active; ad-hoc timer remains local.
+- Barbell plate calculator (bounded inventory, closest load not exceeding target); example warm-up ramp calculator.
+- Strength chart selectors: maximum load, repetitions, Epley estimated 1RM (1–10 reps), best-set volume.
+- Private body measurement journal with nine metrics, same-day updates, trend charts and removal.
+- Up to 50 saved plan snapshots, exercise favorites and CSV exports for workouts and measurements.
+- New data fields are optional on existing accounts. Standard sets remain the basis for double progression; drop/failure sets are excluded from progression readiness.
+
+Future work: custom exercises, public workout sharing, nutrition, multi-week periodization, full offline mode/PWA, account recovery, email verification and end-to-end browser tests. No medical advice or guaranteed strength targets.
